@@ -1,0 +1,41 @@
+name: imgui-android-arm64
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SpaiR/imgui-java
+          ref: v1.90.0
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: JNI kaynaklarini uret
+        run: |
+          chmod +x gradlew
+          ./gradlew imgui-binding:generateLibs -Denvs=linux -Dlocal
+
+      - name: Android ARM64 icin derle
+        run: |
+          SRC=$(dirname "$(find . /tmp/imgui -name 'imgui.cpp' -path '*jni*' 2>/dev/null | head -1)")
+          echo "Kaynak klasoru: $SRC"
+          test -f "$SRC/imgui.cpp"
+          CXX="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
+          INC=$(find "$SRC" -type d -printf '-I%p ')
+          mkdir -p out
+          $CXX -shared -fPIC -O2 -std=c++17 -fexceptions $INC \
+            $(find "$SRC" -name '*.cpp') \
+            -static-libstdc++ -llog \
+            -o out/libimgui-java64.so
+          file out/libimgui-java64.so
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libimgui-android-arm64
+          path: out/libimgui-java64.so
