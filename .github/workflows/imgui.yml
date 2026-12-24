@@ -27,9 +27,9 @@ jobs:
           echo "Kaynak klasoru: $SRC"
           test -f "$SRC/imgui.cpp"
           CXX="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
-          INC=$(find "$SRC" -type d -printf '-I%p ')
+          INC="$(find "$SRC" -type d -not -path '*jni-headers*' -printf '-I%p ') -I$SRC/jni-headers -I$SRC/jni-headers/linux"
           mkdir -p out
-          $CXX -shared -fPIC -O2 -std=c++17 -fexceptions $INC \
+          $CXX -w -shared -fPIC -O2 -std=c++17 -fexceptions $INC \
             $(find "$SRC" -name '*.cpp') \
             -static-libstdc++ -llog \
             -o out/libimgui-java64.so
